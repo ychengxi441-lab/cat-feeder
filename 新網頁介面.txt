@@ -1,0 +1,1222 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#eaf4fd">
+<title>貓咪智慧訓練器</title>
+<style>
+:root{
+  --bg:#f3f8fd; --bg2:#fffaf0; --card:#ffffff; --ink:#3b4656; --sub:#7a8696; --line:#e4ebf2;
+  --blue:#cfe7fb;  --blue-d:#4f9ee0;  --blue-ink:#1f5f99;
+  --yellow:#fff0bf; --yellow-d:#f2b632; --yellow-ink:#8a5a00;
+  --pink:#ffdbe5;  --pink-d:#ef7f9f;  --pink-ink:#a8395a;
+  --mint:#d6f3e6;  --ok:#2f9a68; --err:#d9566f;
+  --shadow:0 6px 18px rgba(79,158,224,.12), 0 1px 3px rgba(59,70,86,.06);
+  --r:20px;
+  --dot-y:#f7c948; --dot-b:#5aa9ee;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:#171c26; --bg2:#1b2130; --card:#222a38; --ink:#eef2f8; --sub:#a3aec0; --line:#323c4e;
+    --blue:#26405c; --blue-d:#7cbcf2; --blue-ink:#bfe0ff;
+    --yellow:#4a3f1c; --yellow-d:#f5c955; --yellow-ink:#ffe7a3;
+    --pink:#4b2a37; --pink-d:#f59ab4; --pink-ink:#ffd0de;
+    --mint:#1f3d31; --ok:#6fd6a2; --err:#ff8fa3;
+    --shadow:0 6px 18px rgba(0,0,0,.25);
+  }
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{height:100%;margin:0;overflow:hidden}
+body{background:linear-gradient(160deg,var(--bg) 0%,var(--bg2) 100%);color:var(--ink);
+  font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;line-height:1.5;
+  -webkit-tap-highlight-color:transparent}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none}
+button:disabled{opacity:.45;cursor:not-allowed}
+:focus-visible{outline:3px solid var(--blue-d);outline-offset:2px;border-radius:10px}
+svg{display:block}
+
+/* ---------- 版面：整頁固定高度，不會上下滑 ---------- */
+.app{height:100vh;height:100dvh;display:grid;grid-template-rows:auto 1fr auto;grid-template-areas:"head" "main" "nav"}
+header{grid-area:head;padding:calc(10px + env(safe-area-inset-top)) 16px 8px}
+.panels{grid-area:main;position:relative;min-height:0}
+nav{grid-area:nav}
+
+.brand{display:flex;align-items:center;gap:10px}
+.brand .logo{width:56px;height:42px;flex:none}
+.pcat{display:inline-block;position:relative;cursor:pointer;flex:none}
+.pcat canvas{width:100%;height:100%;display:block;image-rendering:pixelated;image-rendering:crisp-edges}
+.pcat.zzz::after{content:"z";position:absolute;right:4%;top:14%;font:700 .8em/1 monospace;color:var(--blue-d);animation:zz 2.2s infinite}
+.pcat.zzz::before{content:"z";position:absolute;right:-4%;top:0;font:700 .6em/1 monospace;color:var(--blue-d);animation:zz 2.2s 1.1s infinite;opacity:0}
+@keyframes zz{0%{opacity:0;transform:translate(0,6px)}40%{opacity:1}100%{opacity:0;transform:translate(6px,-10px)}}
+.brand h1{font-size:1.15rem;margin:0;letter-spacing:.02em}
+.brand small{display:block;color:var(--sub);font-size:.75rem;font-weight:400}
+.headrow{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.iconbtn{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;background:var(--card);box-shadow:var(--shadow);color:var(--sub)}
+.iconbtn svg{width:20px;height:20px}
+.chips{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
+.chip{display:inline-flex;align-items:center;gap:6px;font-size:.75rem;padding:3px 10px;border-radius:999px;background:var(--card);color:var(--sub);box-shadow:var(--shadow)}
+.chip i{width:8px;height:8px;border-radius:50%;background:#c3ccd7}
+.chip.ok i{background:var(--ok)} .chip.bad i{background:var(--err)} .chip.wait i{background:var(--yellow-d);animation:blink 1s infinite}
+.demo-tag{background:var(--pink);color:var(--pink-ink);box-shadow:none}
+@keyframes blink{50%{opacity:.3}}
+
+.panel{position:absolute;inset:0;overflow-y:auto;overscroll-behavior:contain;padding:6px 16px 16px;display:none}
+.panel.active{display:block;animation:pop .28s ease}
+@keyframes pop{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.stack{display:flex;flex-direction:column;gap:12px;max-width:560px;margin:0 auto}
+
+/* 底部分頁列 */
+.tabbar{display:flex;justify-content:space-around;background:var(--card);border-radius:22px 22px 0 0;
+  box-shadow:0 -4px 18px rgba(79,158,224,.12);padding:6px 6px calc(6px + env(safe-area-inset-bottom))}
+.tab{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 2px;border-radius:14px;
+  color:var(--sub);font-size:.72rem;transition:background .2s,color .2s}
+.tab svg{width:24px;height:24px}
+.tab[aria-selected=true]{color:var(--blue-ink);background:var(--blue)}
+#t-train[aria-selected=true],#t-album[aria-selected=true]{color:var(--yellow-ink);background:var(--yellow)}
+#t-data[aria-selected=true]{color:var(--pink-ink);background:var(--pink)}
+.side-brand{display:none}
+
+/* ---------- 卡片 ---------- */
+.card{background:var(--card);border-radius:var(--r);box-shadow:var(--shadow);padding:14px 16px}
+.card h2{display:flex;align-items:center;gap:8px;font-size:.95rem;margin:0 0 10px}
+.card h2 .ico{width:26px;height:26px;border-radius:9px;display:grid;place-items:center;flex:none}
+.card h2 .ico svg{width:16px;height:16px}
+.ico.b{background:var(--blue);color:var(--blue-ink)} .ico.y{background:var(--yellow);color:var(--yellow-ink)} .ico.p{background:var(--pink);color:var(--pink-ink)}
+.card h2 .more{margin-left:auto;font-size:.78rem;font-weight:400;color:var(--blue-ink);background:var(--blue);padding:3px 10px;border-radius:999px}
+.hint{color:var(--sub);font-size:.8rem;margin:0}
+.ok{color:var(--ok)} .err{color:var(--err)}
+
+.btn{padding:10px 14px;border-radius:14px;background:var(--bg);font-weight:600;font-size:.9rem;transition:transform .1s}
+.btn:active:not(:disabled){transform:scale(.97)}
+.btn.blue{background:var(--blue-d);color:#fff}
+.btn.soft{background:var(--blue);color:var(--blue-ink)}
+.btn.pink{background:var(--pink);color:var(--pink-ink)}
+.row{display:flex;gap:8px;align-items:center}
+.row>.grow{flex:1}
+
+/* ---------- 監看 ---------- */
+.screen{position:relative;width:min(100%, calc(44dvh * 4 / 3));aspect-ratio:4/3;margin:0 auto;border-radius:18px;overflow:hidden;
+  background:#1d2430;display:grid;place-items:center;color:#a9b6c7;font-size:.85rem;text-align:center}
+.screen img{width:100%;height:100%;object-fit:cover;display:block}
+.screen .live{position:absolute;left:10px;top:10px;font-size:.7rem;padding:2px 8px;border-radius:999px;background:rgba(0,0,0,.45);color:#fff;display:flex;align-items:center;gap:5px}
+.screen .live i{width:7px;height:7px;border-radius:50%;background:#ff6b81;animation:blink 1.2s infinite}
+.screen .live.off i{background:#aaa;animation:none}
+.screen-empty{display:flex;flex-direction:column;align-items:center;gap:6px}
+.screen-empty .pcat{width:128px;height:96px;font-size:22px}
+.camfoot{display:flex;justify-content:space-between;align-items:center;margin-top:8px}
+.camfoot .hint{flex:1}
+
+.feedcard{display:flex;align-items:center;gap:16px}
+#feedBtn{width:96px;height:96px;flex:none;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ffd36e,var(--yellow-d));
+  color:#5c3b00;font-weight:800;font-size:1.05rem;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
+  box-shadow:0 0 0 8px var(--yellow),0 8px 18px rgba(242,182,50,.35);transition:transform .12s}
+#feedBtn svg{width:30px;height:30px}
+#feedBtn:active:not(:disabled){transform:scale(.94)}
+.feedinfo{flex:1;min-width:0}
+.feedinfo b{font-size:1.6rem;font-variant-numeric:tabular-nums}
+.bar{height:8px;border-radius:999px;background:var(--bg);overflow:hidden;margin:6px 0}
+.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--yellow-d),var(--pink-d));border-radius:999px;transition:width .4s}
+#feedMsg{min-height:1.3em;font-size:.82rem;color:var(--sub);margin:0}
+
+/* ---------- 訓練 ---------- */
+.cue{display:flex;align-items:center;gap:14px;background:linear-gradient(135deg,var(--blue),var(--yellow));border-radius:var(--r);padding:14px 16px;box-shadow:var(--shadow)}
+.ring{width:84px;height:84px;flex:none;position:relative}
+.ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.ring .bgc{stroke:rgba(255,255,255,.65)} .ring .fgc{stroke:var(--blue-d);transition:stroke-dashoffset .5s}
+.ring span{position:absolute;inset:0;display:grid;place-items:center;font-weight:800;font-size:1.05rem;color:var(--ink);text-align:center;line-height:1.1}
+.ring span small{display:block;font-size:.65rem;font-weight:400;color:var(--sub)}
+.cue-text{flex:1;min-width:0}
+.cuecat{width:80px;height:60px;font-size:15px;align-self:flex-end;margin:-6px -8px -10px -8px}
+.cue-main{display:flex;align-items:center;gap:8px;font-weight:700;font-size:1.02rem;min-height:2.6em}
+.cue-sub{font-size:.8rem;color:var(--sub)}
+.cdot{width:22px;height:22px;border-radius:50%;flex:none;border:3px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.15)}
+.cdot.yellow{background:var(--dot-y)} .cdot.blue{background:var(--dot-b)} .cdot.none{background:#c9d1db}
+.cue.flash-ok{animation:flashok .8s} .cue.flash-bad{animation:flashbad .8s}
+@keyframes flashok{30%{box-shadow:0 0 0 6px var(--mint)}} @keyframes flashbad{30%{box-shadow:0 0 0 6px var(--pink)}}
+
+.switch{display:flex;align-items:center;gap:10px;padding:10px 14px;border-radius:14px;background:var(--bg);font-weight:600;font-size:.9rem}
+.switch .track{width:42px;height:24px;border-radius:999px;background:#c9d2dd;position:relative;transition:background .2s;flex:none}
+.switch .track::after{content:"";position:absolute;left:3px;top:3px;width:18px;height:18px;border-radius:50%;background:#fff;transition:transform .2s;box-shadow:0 1px 3px rgba(0,0,0,.2)}
+.switch[aria-checked=true] .track{background:var(--ok)}
+.switch[aria-checked=true] .track::after{transform:translateX(18px)}
+
+.field{display:flex;align-items:center;gap:10px}
+.field>span{font-size:.82rem;color:var(--sub);width:4.6em;flex:none}
+.seg{display:flex;gap:4px;background:var(--bg);padding:4px;border-radius:14px;flex:1}
+.seg button{flex:1;padding:7px 4px;border-radius:10px;font-size:.82rem;color:var(--sub);transition:background .2s,color .2s}
+.seg button[aria-pressed=true]{background:var(--card);color:var(--ink);font-weight:700;box-shadow:0 1px 4px rgba(0,0,0,.08)}
+.settings{display:flex;flex-direction:column;gap:10px}
+
+.mini3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center}
+.mini3 div{background:var(--bg);border-radius:14px;padding:8px 4px}
+.mini3 b{display:block;font-size:1.25rem;font-variant-numeric:tabular-nums}
+.mini3 span{font-size:.72rem;color:var(--sub)}
+.legend{display:flex;gap:14px;justify-content:center;font-size:.78rem;color:var(--sub)}
+.legend span{display:flex;align-items:center;gap:6px}
+.legend i{width:12px;height:12px;border-radius:50%}
+
+/* ---------- 數據 ---------- */
+.tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.tile{border-radius:16px;padding:10px 10px 8px;min-width:0}
+.tile.y{background:var(--yellow)} .tile.b{background:var(--blue)} .tile.p{background:var(--pink)}
+.tile span{font-size:.72rem;color:var(--sub);display:block;white-space:nowrap}
+.tile b{display:block;font-size:1.3rem;line-height:1.3;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tile b small{font-size:.72rem;font-weight:400;color:var(--sub)}
+.group-label{font-size:.78rem;color:var(--sub);margin:2px 0 6px;display:flex;align-items:center;gap:6px}
+.group-label svg{width:16px;height:16px}
+
+.dots{display:flex;gap:6px;justify-content:space-between}
+.tdot{flex:1;max-width:30px;aspect-ratio:1;border-radius:50%;display:grid;place-items:center;font-size:.75rem;font-weight:800;color:#fff;position:relative}
+.tdot.yellow{background:var(--dot-y)} .tdot.blue{background:var(--dot-b)}
+.tdot.empty{background:var(--bg);border:2px dashed var(--line)}
+.tdot.bad::after{content:"";position:absolute;inset:-3px;border-radius:50%;border:2px solid var(--err)}
+.tdot.good::after{content:"";position:absolute;inset:-3px;border-radius:50%;border:2px solid var(--ok)}
+.dots-note{display:flex;justify-content:space-between;font-size:.7rem;color:var(--sub);margin-top:4px}
+
+.chart{width:100%;height:150px}
+.chart text{font-size:10px;fill:var(--sub)}
+.chart .grid{stroke:var(--line);stroke-width:1}
+.chart .goal{stroke:var(--pink-d);stroke-width:1.5;stroke-dasharray:4 4}
+.chart .line{fill:none;stroke:var(--blue-d);stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.chart .area{fill:var(--blue);opacity:.6}
+.chart .pt{fill:var(--card);stroke:var(--blue-d);stroke-width:2.5}
+.chart .pt.hit{fill:var(--pink-d);stroke:var(--card)}
+
+.levelup{display:flex;gap:12px;align-items:center;border-radius:var(--r);padding:12px 14px;background:var(--mint);box-shadow:var(--shadow)}
+.levelup.wait{background:var(--card)}
+.levelup .pcat{width:75px;height:56px;font-size:16px}
+.levelup b{display:block;font-size:.92rem}
+.levelup p{margin:2px 0 0;font-size:.8rem;color:var(--sub)}
+.steps{display:flex;gap:4px;margin-top:6px}
+.steps i{flex:1;height:6px;border-radius:999px;background:var(--line)}
+.steps i.on{background:var(--ok)}
+
+/* ---------- 相簿 ---------- */
+.gallery{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.photo{position:relative;aspect-ratio:1;border-radius:14px;overflow:hidden;background:var(--bg);padding:0}
+.photo img{width:100%;height:100%;object-fit:cover;display:block}
+.photo span{position:absolute;left:0;right:0;bottom:0;padding:14px 6px 4px;font-size:.68rem;color:#fff;
+  background:linear-gradient(transparent,rgba(0,0,0,.55));display:flex;align-items:center;gap:4px}
+.photo span i{width:8px;height:8px;border-radius:50%}
+
+/* ---------- 定時 ---------- */
+input[type=time]{flex:1;padding:9px 12px;border-radius:14px;border:2px solid var(--line);background:var(--bg);min-width:0}
+.list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.list li{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:14px;background:var(--bg)}
+.list li .clock{width:34px;height:34px;border-radius:11px;background:var(--blue);color:var(--blue-ink);display:grid;place-items:center;flex:none}
+.list li .clock svg{width:18px;height:18px}
+.list li b{flex:1;font-size:1.1rem;font-variant-numeric:tabular-nums}
+.list li .del{font-size:.8rem;color:var(--err);padding:6px 10px;border-radius:10px;background:var(--card)}
+.loglist li{font-size:.85rem;padding:8px 12px}
+.loglist li b{font-size:.9rem;font-weight:500}
+.loglist .src{font-size:.75rem;padding:2px 8px;border-radius:999px;background:var(--card)}
+.loglist li.bad .src{color:var(--err)}
+
+.empty{display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px;padding:14px 8px;color:var(--sub);font-size:.85rem}
+.empty .pcat{width:96px;height:72px;font-size:18px}
+
+/* ---------- 底部彈出視窗、放大照片 ---------- */
+.sheet-bg{position:fixed;inset:0;background:rgba(30,40,55,.35);z-index:20;display:flex;align-items:flex-end;justify-content:center;animation:fade .2s}
+.sheet{background:var(--card);width:100%;max-width:560px;max-height:75dvh;border-radius:24px 24px 0 0;padding:10px 16px calc(16px + env(safe-area-inset-bottom));
+  display:flex;flex-direction:column;animation:up .25s ease}
+.sheet .grab{width:40px;height:5px;border-radius:999px;background:var(--line);margin:0 auto 10px}
+.sheet .body{overflow-y:auto;overscroll-behavior:contain}
+.lightbox{position:fixed;inset:0;background:rgba(10,14,20,.85);z-index:30;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:20px;animation:fade .2s}
+.lightbox img{max-width:100%;max-height:75dvh;border-radius:16px}
+.lightbox p{color:#fff;margin:0;font-size:.9rem}
+@keyframes fade{from{opacity:0}} @keyframes up{from{transform:translateY(40px);opacity:0}}
+
+/* ---------- 登入 ---------- */
+.overlay{position:fixed;inset:0;background:linear-gradient(160deg,var(--blue),var(--yellow) 60%,var(--pink));display:flex;align-items:center;justify-content:center;padding:20px;z-index:40}
+.login{width:100%;max-width:340px;background:var(--card);border-radius:26px;padding:22px 22px 18px;box-shadow:0 20px 40px rgba(59,70,86,.18)}
+.login .pets{display:flex;justify-content:center;align-items:flex-end;gap:0;margin:-74px 0 4px}
+.login .pets .pcat{width:128px;height:96px;font-size:22px;filter:drop-shadow(0 6px 8px rgba(0,0,0,.12))}
+.login h2{text-align:center;margin:4px 0 2px;font-size:1.2rem}
+.login label{display:block;font-size:.8rem;color:var(--sub);margin:12px 0 4px}
+.login input{width:100%;padding:10px 12px;border-radius:14px;border:2px solid var(--line);background:var(--bg)}
+.login input:focus{border-color:var(--blue-d);outline:none}
+.login .btn{width:100%;margin-top:16px;padding:12px}
+.linkbtn{display:block;margin:10px auto 0;font-size:.8rem;color:var(--blue-ink);text-decoration:underline}
+
+/* ---------- 寬螢幕：左側選單 + 兩欄 ---------- */
+@media (min-width:960px){
+  .app{grid-template-columns:230px 1fr;grid-template-rows:auto 1fr;grid-template-areas:"nav head" "nav main"}
+  nav{padding:18px 14px}
+  .tabbar{flex-direction:column;justify-content:flex-start;gap:6px;height:100%;border-radius:26px;padding:14px 10px;box-shadow:var(--shadow)}
+  .tab{flex:none;flex-direction:row;gap:12px;padding:11px 14px;font-size:.92rem}
+  .side-brand{display:flex;flex-direction:column;align-items:center;gap:4px;margin-bottom:12px;padding-bottom:12px;border-bottom:2px dashed var(--line)}
+  .side-brand .pcat{width:96px;height:72px;font-size:18px}
+  .side-brand b{font-size:1rem}
+  .side-foot{margin-top:auto;display:flex;justify-content:center;opacity:.9}
+  .side-foot .pcat{width:128px;height:96px;font-size:22px}
+  header{padding:18px 24px 6px 6px}
+  header .brand .logo{display:none}
+  .panel{padding:8px 24px 24px 6px}
+  .stack{max-width:none}
+  .wide2{display:grid;grid-template-columns:1.25fr 1fr;gap:14px;align-items:start}
+  .wide2>.stack{margin:0}
+  .screen{width:min(100%, calc(62dvh * 4 / 3))}
+  .gallery{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
+  .chart{height:190px}
+}
+@media (max-width:959px){ .side-foot{display:none} .wide2{display:flex;flex-direction:column;gap:12px;max-width:560px;margin:0 auto} }
+@media (max-width:370px){ .tab{font-size:.66rem} .tile b{font-size:1.1rem} }
+@media (prefers-reduced-motion: reduce){ *{animation:none!important;transition:none!important} }
+</style>
+</head>
+<body>
+
+<!-- 圖案（線條風格，可重複使用） -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+
+    <symbol id="paw" viewBox="0 0 24 24">
+      <ellipse cx="12" cy="16" rx="5" ry="4.2" fill="currentColor"/>
+      <circle cx="6" cy="10.5" r="2.1" fill="currentColor"/><circle cx="9.7" cy="6.8" r="2.1" fill="currentColor"/>
+      <circle cx="14.3" cy="6.8" r="2.1" fill="currentColor"/><circle cx="18" cy="10.5" r="2.1" fill="currentColor"/>
+    </symbol>
+    <symbol id="i-cam" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></g></symbol>
+    <symbol id="i-train" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/></g></symbol>
+    <symbol id="i-data" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h16"/><rect x="5.5" y="11" width="3" height="6" rx="1"/><rect x="10.5" y="6" width="3" height="11" rx="1"/><rect x="15.5" y="9" width="3" height="8" rx="1"/></g></symbol>
+    <symbol id="i-photo" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="14" rx="3"/><circle cx="9" cy="10" r="1.6"/><path d="M20 16l-4.5-4.5L7 19"/></g></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></g></symbol>
+    <symbol id="i-bowl" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h18a9 6 0 0 1-18 0z"/><path d="M7 9.5a1 1 0 0 0 0 0M10 8a1 1 0 0 0 0 0M13 9a1 1 0 0 0 0 0M16 8a1 1 0 0 0 0 0" stroke-width="3"/></g></symbol>
+    <symbol id="i-logout" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4"/><path d="M10 16l-4-4 4-4M6 12h10"/></g></symbol>
+    <symbol id="i-star" viewBox="0 0 24 24"><path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.4 6.7 19.4l1.2-6L3.4 9.3l6-.7z" fill="currentColor"/></symbol>
+  </defs>
+</svg>
+
+<div class="app">
+  <header>
+    <div class="headrow">
+      <div class="brand">
+        <span class="logo" data-cat="idle" title="點我"></span>
+        <h1>貓咪智慧訓練器<small id="greet">一起陪毛孩學習吧</small></h1>
+      </div>
+      <button class="iconbtn" id="logoutBtn" hidden aria-label="登出"><svg><use href="#i-logout"/></svg></button>
+    </div>
+    <div class="chips">
+      <span class="chip" id="bNet"><i></i>未連線</span>
+      <span class="chip" id="bCam"><i></i>相機</span>
+      <span class="chip" id="bFeed"><i></i>餵食器</span>
+      <span class="chip demo-tag" id="demoTag" hidden>示範模式（假資料）</span>
+    </div>
+  </header>
+
+  <div class="panels">
+    <!-- ===== 監看 ===== -->
+    <section class="panel active" id="p-watch" role="tabpanel" aria-labelledby="t-watch">
+      <div class="wide2">
+        <div class="card">
+          <div class="screen" id="screen">
+            <div class="screen-empty"><span data-cat="sleepy"></span>等待相機照片…</div>
+          </div>
+          <div class="camfoot">
+            <p class="hint" id="photoMeta">相機約每 5 秒更新一張</p>
+            <button class="btn soft" id="liveBtn">暫停更新</button>
+          </div>
+        </div>
+        <div class="stack">
+          <div class="card">
+            <h2><span class="ico y"><svg><use href="#i-bowl"/></svg></span>手動投餵</h2>
+            <div class="feedcard">
+              <button id="feedBtn" disabled><svg><use href="#paw"/></svg>投餵</button>
+              <div class="feedinfo">
+                <span class="hint">今天已出料</span>
+                <div><b id="wToday">—</b> <span class="hint" id="wMax"></span></div>
+                <div class="bar"><i id="wBar"></i></div>
+                <p id="feedMsg" role="status" aria-live="polite"></p>
+              </div>
+            </div>
+          </div>
+          <div class="card">
+            <h2><span class="ico p"><svg><use href="#i-train"/></svg></span>訓練狀態</h2>
+            <p class="hint" id="wTrain">—</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== 訓練 ===== -->
+    <section class="panel" id="p-train" role="tabpanel" aria-labelledby="t-train" hidden>
+      <div class="wide2">
+        <div class="stack">
+          <div class="cue" id="cueBox">
+            <div class="ring" aria-hidden="true">
+              <svg viewBox="0 0 84 84"><circle class="bgc" cx="42" cy="42" r="36" fill="none" stroke-width="8"/>
+                <circle class="fgc" id="ringFg" cx="42" cy="42" r="36" fill="none" stroke-width="8" stroke-linecap="round" stroke-dasharray="226.2" stroke-dashoffset="226.2"/></svg>
+              <span id="ringTxt">—<small>本輪</small></span>
+            </div>
+            <div class="cue-text">
+              <div class="cue-main" id="trCue" role="status" aria-live="polite">—</div>
+              <div class="cue-sub" id="sessTxt">—</div>
+            </div>
+            <span class="cuecat" id="cueCat" data-cat="idle" title="點我"></span>
+          </div>
+          <div class="row">
+            <button class="btn blue grow" id="trialBtn" disabled>出一題</button>
+            <button class="switch grow" id="autoBtn" role="switch" aria-checked="false" disabled><span class="track"></span>自動出題</button>
+          </div>
+          <div class="card settings">
+            <div class="field"><span>訓練階段</span>
+              <div class="seg" role="group" aria-label="訓練階段">
+                <button id="stage0Btn" aria-pressed="false" disabled>0 按就有獎</button>
+                <button id="stage1Btn" aria-pressed="false" disabled>1 聽音辨色</button>
+              </div>
+            </div>
+            <div class="field"><span>出題間隔</span>
+              <div class="seg" id="intSeg" role="group" aria-label="出題間隔">
+                <button data-v="1" aria-pressed="false">1 分</button><button data-v="3" aria-pressed="false">3 分</button>
+                <button data-v="5" aria-pressed="false">5 分</button><button data-v="10" aria-pressed="false">10 分</button>
+              </div>
+            </div>
+            <div class="field"><span>一輪題數</span>
+              <div class="seg" id="tgtSeg" role="group" aria-label="一輪題數">
+                <button data-v="5" aria-pressed="false">5 題</button><button data-v="10" aria-pressed="false">10 題</button>
+                <button data-v="15" aria-pressed="false">15 題</button><button data-v="20" aria-pressed="false">20 題</button>
+              </div>
+            </div>
+            <p class="hint" id="fwNote" hidden>出題間隔和一輪題數要燒錄 v6 程式才能用。</p>
+          </div>
+        </div>
+        <div class="stack">
+          <div class="card">
+            <div class="mini3">
+              <div><b id="trN">—</b><span>今日出題</span></div>
+              <div><b id="trC">—</b><span>答對</span></div>
+              <div><b id="trR">—</b><span>正確率</span></div>
+            </div>
+          </div>
+          <div class="card">
+            <div class="legend">
+              <span><i style="background:var(--dot-y)"></i>黃色＝高音兩短聲</span>
+              <span><i style="background:var(--dot-b)"></i>藍色＝低音一長聲</span>
+            </div>
+            <p class="hint" style="text-align:center;margin-top:6px">答對會出一次飼料，並自動拍一張照片放進相簿。</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== 數據 ===== -->
+    <section class="panel" id="p-data" role="tabpanel" aria-labelledby="t-data" hidden>
+      <div class="wide2">
+        <div class="stack">
+          <div class="card">
+            <h2><span class="ico y"><svg><use href="#i-data"/></svg></span>今日數據<button class="more" id="logOpen">出料紀錄</button></h2>
+            <div class="group-label"><svg><use href="#i-bowl"/></svg>餵食</div>
+            <div class="tiles">
+              <div class="tile y"><span>出料次數</span><b id="stToday">—</b></div>
+              <div class="tile y"><span>最近一次</span><b id="stLast">—</b></div>
+              <div class="tile y"><span>訓練獎勵</span><b id="stBtn">—</b></div>
+            </div>
+            <p class="hint" id="stSrc" style="margin:6px 0 10px"></p>
+            <div class="group-label"><svg><use href="#i-train"/></svg>訓練</div>
+            <div class="tiles">
+              <div class="tile b"><span>出題</span><b id="dN">—</b></div>
+              <div class="tile b"><span>答對</span><b id="dC">—</b></div>
+              <div class="tile p"><span>正確率</span><b id="dR">—</b></div>
+            </div>
+          </div>
+          <div class="card">
+            <h2><span class="ico b"><svg><use href="#paw"/></svg></span>最近 10 題</h2>
+            <div class="dots" id="recentDots"></div>
+            <div class="dots-note"><span>← 最新</span><span>✓ 答對　✗ 答錯或沒按</span></div>
+          </div>
+        </div>
+        <div class="stack">
+          <div class="card">
+            <h2><span class="ico p"><svg><use href="#i-data"/></svg></span>7 天正確率</h2>
+            <svg class="chart" id="chart" viewBox="0 0 320 150" preserveAspectRatio="none" role="img" aria-label="7 天正確率折線圖"></svg>
+            <p class="hint" id="chartNote">粉紅虛線是 80% 目標線。</p>
+          </div>
+          <div class="levelup" id="levelUp"><span id="levelCat" data-cat="idle"></span><div><b id="levelB"></b><p id="levelP"></p><div class="steps" id="levelSteps"></div></div></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== 相簿 ===== -->
+    <section class="panel" id="p-album" role="tabpanel" aria-labelledby="t-album" hidden>
+      <div class="stack" style="max-width:900px">
+        <div class="card">
+          <h2><span class="ico p"><svg><use href="#i-photo"/></svg></span>答對瞬間<span class="hint" id="albumCount" style="margin-left:6px"></span><button class="more" id="albumClear">清空</button></h2>
+          <div class="gallery" id="gallery"></div>
+          <p class="hint" style="margin-top:8px">貓咪答對時，會自動存下當下的相機畫面（最多 12 張，存在這支裝置）。</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== 定時 ===== -->
+    <section class="panel" id="p-sched" role="tabpanel" aria-labelledby="t-sched" hidden>
+      <div class="stack">
+        <div class="card">
+          <h2><span class="ico b"><svg><use href="#i-clock"/></svg></span>定時投餵</h2>
+          <div class="row">
+            <input type="time" id="timeInput" value="08:00" aria-label="投餵時間">
+            <button class="btn blue" id="addBtn">新增時間</button>
+          </div>
+        </div>
+        <div class="card">
+          <ul class="list" id="list"></ul>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <nav>
+    <div class="tabbar" role="tablist" aria-label="功能">
+      <div class="side-brand"><span data-cat="idle"></span><b>貓咪智慧訓練器</b></div>
+      <button class="tab" role="tab" id="t-watch" aria-controls="p-watch" aria-selected="true"><svg><use href="#i-cam"/></svg>監看</button>
+      <button class="tab" role="tab" id="t-train" aria-controls="p-train" aria-selected="false"><svg><use href="#i-train"/></svg>訓練</button>
+      <button class="tab" role="tab" id="t-data" aria-controls="p-data" aria-selected="false"><svg><use href="#i-data"/></svg>數據</button>
+      <button class="tab" role="tab" id="t-album" aria-controls="p-album" aria-selected="false"><svg><use href="#i-photo"/></svg>相簿</button>
+      <button class="tab" role="tab" id="t-sched" aria-controls="p-sched" aria-selected="false"><svg><use href="#i-clock"/></svg>定時</button>
+      <div class="side-foot"><span data-cat="sleepy"></span></div>
+    </div>
+  </nav>
+</div>
+
+<!-- 出料紀錄（從下方彈出） -->
+<div class="sheet-bg" id="logSheet" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="h-log">
+    <div class="grab"></div>
+    <h2 id="h-log" style="margin:0 0 10px;font-size:1rem">最近 10 次出料</h2>
+    <div class="body"><ul class="list loglist" id="logList"></ul></div>
+    <button class="btn soft" id="logClose" style="margin-top:12px">關閉</button>
+  </div>
+</div>
+
+<div class="lightbox" id="lightbox" hidden><img id="lbImg" alt=""><p id="lbTxt"></p></div>
+
+<div class="overlay" id="login">
+  <div class="login">
+    <div class="pets"><span data-cat="idle"></span><span data-cat="sleepy"></span></div>
+    <h2>貓咪智慧訓練器</h2>
+    <p class="hint" style="text-align:center">登入後就能看貓、餵食和訓練</p>
+    <label for="uName">帳號</label>
+    <input type="text" id="uName" autocomplete="username" autocapitalize="none">
+    <label for="uPass">密碼</label>
+    <input type="password" id="uPass" autocomplete="current-password">
+    <p class="err" id="loginErr" style="min-height:1.3em;margin:8px 0 0;font-size:.82rem"></p>
+    <button class="btn blue" id="loginBtn">連線</button>
+    <button class="linkbtn" id="demoBtn">先看示範畫面（假資料）</button>
+    <p class="hint" style="margin-top:10px;text-align:center">帳號密碼只存在這支裝置的瀏覽器，不會寫在網頁裡。</p>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
+<script>
+/* ===== 設定區 ===== */
+const BROKER_URL = "wss://u11fc669.ala.asia-southeast1.emqxsl.com:8084/mqtt";
+/* ================== */
+
+const T = {
+  photo:"cat/cam/photo", watch:"cat/cam/watch", camStatus:"cat/cam/status",
+  cmd:"cat/feeder/cmd", online:"cat/feeder/online", status:"cat/feeder/status",
+  log:"cat/feeder/log", schedule:"cat/feeder/schedule", trial:"cat/feeder/trial"
+};
+const $ = id => document.getElementById(id);
+const SRC = {web:"網頁", schedule:"定時", button:"訓練獎勵"};
+const COLOR = {yellow:"黃色", blue:"藍色", none:"沒按"};
+const CODE = {y:"yellow", b:"blue", n:"none"};
+const fmtTime = t => new Date(t * 1000).toLocaleString("zh-TW",
+  {month:"numeric", day:"numeric", hour:"2-digit", minute:"2-digit", hour12:false});
+const fmtHM = t => new Date(t).toLocaleTimeString("zh-TW", {hour:"2-digit", minute:"2-digit", hour12:false});
+const pct = (c, n) => n ? Math.round(c * 100 / n) : null;
+
+let client = null, hb = null, watching = true, demo = false;
+let feederOnline = false, pendingFeed = false, photoUrl = null;
+let trainStage = null, trainingOn = false, trialBusy = false;
+let fw = 5, cfg = {interval:3, target:10, done:0};
+let lastStatus = null, maxPerDay = 30;
+let lastPhoto = null;            // {blob, at}
+let snapWanted = null;           // {until, color, timer}
+let activeTab = "watch";
+
+/* ---------- 只存在這支裝置的資料 ---------- */
+const store = {
+  get(k){ try { return localStorage.getItem(k) || ""; } catch(e){ return ""; } },
+  set(k,v){ try { localStorage.setItem(k, v); return true; } catch(e){ return false; } },
+  del(k){ try { localStorage.removeItem(k); } catch(e){} },
+  json(k, d){ try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch(e){ return d; } }
+};
+const K = demo => ({days: demo ? "demoDays" : "trainDays", recent: demo ? "demoRecent" : "trainRecent", photos: demo ? "demoPhotos" : "catPhotos"});
+let keys = K(false);
+
+/* ============================================================
+   像素貓咪：原創的橘色虎斑貓，會坐著、趴下、睡覺、開心跳
+   每隻貓是一個 32×24 的小畫布，放大顯示
+   ============================================================ */
+const CAT_FR = {
+  sit:"................................|................................|................................|................................|................................|................................|................................|.........OO.........OO..........|.........OpO.......OpO..........|.........OppOOOOOOOppO..........|.........OooooSoSooooO..........|........OoooooooooooooO.........|........OoooEoooooEoooO.........|........OoooEoooooEoooO.........|........OppocccpcccoppO.........|.........OocccccccccoO..........|..........OOcccccccOO.OO........|..........OoOOOOOOOoOOoSO.......|.........OoSocccccoSoOooO.......|.........OoSocccccoSoOSO........|.........OoooccOccoooOO.........|.........OoooccOccoooO..........|..........OOOOOOOOOOO...........|................................",
+  sitB:"................................|................................|................................|................................|................................|................................|................................|.........OO.........OO..........|.........OpO.......OpO..........|.........OppOOOOOOOppO..........|.........OooooSoSooooO..........|........OoooooooooooooO.........|........OoooEoooooEoooO.........|........OoooEoooooEoooO.........|........OppocccpcccoppO.........|.........OocccccccccoO..........|..........OOcccccccOO..OO.......|..........OoOOOOOOOoO.OSO.......|.........OoSocccccoSoOooO.......|.........OoSocccccoSoOSO........|.........OoooccOccoooOO.........|.........OoooccOccoooO..........|..........OOOOOOOOOOO...........|................................",
+  blink:"................................|................................|................................|................................|................................|................................|................................|.........OO.........OO..........|.........OpO.......OpO..........|.........OppOOOOOOOppO..........|.........OooooSoSooooO..........|........OoooooooooooooO.........|........OoooooooooooooO.........|........OoooooooooooooO.........|........OppocccpcccoppO.........|.........OocccccccccoO..........|..........OOcccccccOO.OO........|..........OoOOOOOOOoOOoSO.......|.........OoSocccccoSoOooO.......|.........OoSocccccoSoOSO........|.........OoooccOccoooOO.........|.........OoooccOccoooO..........|..........OOOOOOOOOOO...........|................................",
+  crouch:"................................|................................|................................|................................|................................|................................|................................|................................|..............OO.........OO.....|..............OpO.......OpO.....|..............OppOOOOOOOppO.....|..............OooooSoSooooO.....|.............OoooooooooooooO....|.............OoooEoooooEoooO....|............OOoooEoooooEoooO....|..........OOoOppocccpcccoppO....|.........OoooSOocccccccccoO.....|........OooooooOOcccccccOO......|........OooooooooOOOOOOO........|........OoooooooOcccOcccO.......|.........OOOOOOOOcccOcccO.......|........OoSooSooOOOOOOOO........|.........OOOOOOO................|................................",
+  lie:"................................|................................|................................|................................|................................|................................|................................|................................|................................|................................|...............OO.........OO....|...............OpO.......OpO....|...............OppOOOOOOOppO....|...............OooooSoSooooO....|..............OoooooooooooooO...|...........OOOOoooEoooooEoooO...|.........OOooSOoooEoooooEoooO...|........OoooSoOppocccpcccoppO...|.......OoooooooOocccccccccoO....|.......OooooooooOOcccOcccOO.....|.......OOOOOOOOooOcccOcccO......|.......OoSooSooOOOOOOOOOO.......|........OOOOOOO.................|................................",
+  sleep:"................................|................................|................................|................................|................................|................................|................................|................................|................................|................................|...............OO.........OO....|...............OpO.......OpO....|...............OppOOOOOOOppO....|...............OooooSoSooooO....|..............OoooooooooooooO...|...........OOOOoooooooooooooO...|.........OOooSOooEEEoooEEEooO...|........OoooSoOppocccpcccoppO...|.......OoooooooOocccccccccoO....|.......OooooooooOOcccOcccOO.....|.......OOOOOOOOooOcccOcccO......|.......OoSooSooOOOOOOOOOO.......|........OOOOOOO.................|................................",
+  sleep2:"................................|................................|................................|................................|................................|................................|................................|................................|................................|................................|...............OO.........OO....|...............OpO.......OpO....|...............OppOOOOOOOppO....|...............OooooSoSooooO....|...........OOOOoooooooooooooO...|.........OOooSOoooooooooooooO...|........OoooSoOooEEEoooEEEooO...|.......OooooooOppocccpcccoppO...|.......OoooooooOocccccccccoO....|.......OooooooooOOcccOcccOO.....|........OOOOOOOOOOcccOcccO......|.......OoSooSooOOOOOOOOOO.......|........OOOOOOO.................|................................",
+  happy:"................................|................................|................................|................................|................................|................................|................................|.........OO.........OO..........|.........OpO.......OpO..........|.........OppOOOOOOOppO..........|.........OooooSoSooooO..........|........OoooooooooooooO.........|........OoooEoooooEoooO.........|........OooEoEoooEoEooO.........|........OppocccpcccoppO.........|.........OocccccccccoO..........|..........OOcccccccOO.OO........|..........OoOOOOOOOoOOoSO.......|.........OoSocccccoSoOooO.......|.........OoSocccccoSoOSO........|.........OoooccOccoooOO.........|.........OoooccOccoooO..........|..........OOOOOOOOOOO...........|................................",
+  hop:"................................|................................|................................|................................|................................|.........OO.........OO..........|.........OpO.......OpO..........|.........OppOOOOOOOppO..........|.........OooooSoSooooO..........|........OoooooooooooooO.........|........OoooEoooooEoooO.........|........OooEoEoooEoEooO.........|........OppocccpcccoppO.........|.........OocccccccccoO..........|..........OOcccccccOO.OO........|..........OoOOOOOOOoOOoSO.......|.........OoSocccccoSoOooO.......|.........OoSocccccoSoOSO........|.........OoooccOccoooOO.........|.........OoooccOccoooO..........|..........OOOOOOOOOOO...........|................................|................................|................................"
+};
+const CAT_PAL = {O:[107,59,34], o:[246,178,122], S:[229,142,78], c:[255,243,226], p:[248,165,181], E:[58,38,32]};
+const CAT_W = 32, CAT_H = 24, catImg = {};
+for (const k in CAT_FR){
+  const rows = CAT_FR[k].split("|"), img = new ImageData(CAT_W, CAT_H);
+  rows.forEach((row, y) => [...row].forEach((ch, x) => {
+    const c = CAT_PAL[ch]; if (!c) return;
+    const i = (y * CAT_W + x) * 4; img.data[i] = c[0]; img.data[i+1] = c[1]; img.data[i+2] = c[2]; img.data[i+3] = 255;
+  }));
+  catImg[k] = img;
+}
+const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const rnd = (a, b) => a + Math.random() * (b - a);
+
+class PixelCat {
+  // mode：idle 平常坐著，發呆久了會趴下睡覺，睡一陣子再起來／sleepy 大多在睡
+  constructor(el, mode){
+    this.el = el; this.mode = mode || el.dataset.cat || "idle";
+    this.cv = document.createElement("canvas"); this.cv.width = CAT_W; this.cv.height = CAT_H;
+    this.cv.setAttribute("aria-hidden", "true");
+    el.replaceChildren(this.cv); el.classList.add("pcat");
+    this.ctx = this.cv.getContext("2d");
+    this.pose = "sit"; this.t = null;
+    el.onclick = () => this.happy();
+    if (calm){ this.show(this.mode === "sleepy" ? "sleep" : "sit"); return; }
+    this.mode === "sleepy" ? (this.show("sleep"), this.sleep()) : (this.show("sit"), this.idle());
+  }
+  show(f){ this.ctx.putImageData(catImg[f], 0, 0); this.el.classList.toggle("zzz", f === "sleep" || f === "sleep2"); }
+  later(fn, ms){ clearTimeout(this.t); this.t = setTimeout(() => { if (this.el.isConnected) fn(); }, ms); }
+  seq(list, done){                     // 依序播放幾格畫面
+    const step = i => {
+      if (i >= list.length) return done && done();
+      this.show(list[i][0]); this.later(() => step(i + 1), list[i][1]);
+    };
+    step(0);
+  }
+  idle(){                              // 坐著：甩尾巴、偶爾眨眼，發呆久了趴下
+    this.pose = "sit";
+    const until = Date.now() + (this.mode === "sleepy" ? rnd(4000, 6000) : rnd(9000, 15000));
+    let tail = false;
+    const tick = () => {
+      if (Date.now() > until) return this.lieDown();
+      if (Math.random() < .18) return this.seq([["blink", 140], ["sit", 1]], () => this.later(tick, 500));
+      tail = !tail; this.show(tail ? "sitB" : "sit"); this.later(tick, 600);
+    };
+    tick();
+  }
+  lieDown(){ this.seq([["crouch", 260], ["lie", 900], ["sleep", 1]], () => this.sleep()); }
+  sleep(){                             // 趴著睡覺：呼吸起伏
+    this.pose = "lie";
+    const until = Date.now() + (this.mode === "sleepy" ? rnd(15000, 25000) : rnd(10000, 16000));
+    let up = false;
+    const tick = () => {
+      if (Date.now() > until) return this.standUp();
+      up = !up; this.show(up ? "sleep2" : "sleep"); this.later(tick, 1100);
+    };
+    tick();
+  }
+  standUp(done){ this.seq([["lie", 300], ["crouch", 220], ["sit", 1]], () => (done || (() => this.idle()))()); }
+  wake(){ if (calm) return; if (this.pose === "lie") this.standUp(); }
+  happy(){                             // 開心跳兩下
+    if (calm) return;
+    const hop = () => this.seq([["happy", 120], ["hop", 180], ["happy", 140], ["hop", 180], ["happy", 500], ["sit", 1]], () => this.idle());
+    this.pose === "lie" ? this.standUp(hop) : hop();
+  }
+}
+const cats = new Map();
+function makeCats(root){
+  (root || document).querySelectorAll("[data-cat]").forEach(el => { if (!cats.has(el)) cats.set(el, new PixelCat(el)); });
+}
+const catOf = id => cats.get($(id));
+
+
+/* ---------- 分頁 ---------- */
+const TABS = ["watch", "train", "data", "album", "sched"];
+function showTab(name){
+  activeTab = name;
+  for (const t of TABS){
+    const on = t === name;
+    $("t-" + t).setAttribute("aria-selected", on);
+    $("p-" + t).hidden = !on;
+    $("p-" + t).classList.toggle("active", on);
+  }
+  store.set("lastTab", name);
+  beat();
+  if (name === "data") renderData();
+}
+TABS.forEach(t => $("t-" + t).onclick = () => showTab(t));
+document.querySelector(".tabbar").addEventListener("keydown", e => {
+  if (e.key !== "ArrowRight" && e.key !== "ArrowLeft" && e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
+  const i = TABS.indexOf(activeTab), d = (e.key === "ArrowRight" || e.key === "ArrowDown") ? 1 : -1;
+  const n = TABS[(i + d + TABS.length) % TABS.length];
+  showTab(n); $("t-" + n).focus(); e.preventDefault();
+});
+
+function chip(id, text, cls){ const e = $(id); e.className = "chip " + (cls || ""); e.lastChild.textContent = text; }
+function say(text, cls){ $("feedMsg").textContent = text; $("feedMsg").className = cls || ""; }
+function send(obj){ if (client && client.connected) client.publish(T.cmd, JSON.stringify(obj), {qos:1}); }
+const ready = () => !!(client && client.connected && feederOnline);
+function updateFeedBtn(){
+  $("feedBtn").disabled = !ready() || pendingFeed;
+  if (!feederOnline && !pendingFeed) say("餵食器離線中，暫時無法投餵。");
+  updateTrainBtns();
+}
+
+/* ---------- 連線 ---------- */
+function connect(user, pass){
+  if (client) client.end(true);
+  chip("bNet", "連線中…", "wait");
+  $("loginErr").textContent = "";
+  client = mqtt.connect(BROKER_URL, {
+    username:user, password:pass,
+    clientId:"web-" + Math.random().toString(16).slice(2, 10),
+    reconnectPeriod:3000, connectTimeout:8000
+  });
+  client.on("connect", () => {
+    $("login").hidden = true; $("logoutBtn").hidden = false;
+    chip("bNet", "已連線", "ok");
+    store.set("mqttUser", user); store.set("mqttPass", pass);
+    client.subscribe([T.photo, T.camStatus, T.online, T.status, T.log, T.schedule, T.trial]);
+    startHeartbeat(); updateFeedBtn();
+  });
+  client.on("close", () => { chip("bNet", "連線中斷", "bad"); updateFeedBtn(); });
+  client.on("error", e => {
+    if (e && (e.code === 4 || e.code === 5)){
+      client.end(true);
+      store.del("mqttPass");
+      $("login").hidden = false;
+      $("loginErr").textContent = "帳號或密碼錯誤，請再試一次。";
+      chip("bNet", "未連線", "bad");
+    }
+  });
+  client.on("message", onMessage);
+}
+
+/* ---------- 「我在看」心跳：在監看或訓練頁才請相機傳照片，省流量 ---------- */
+function beat(){
+  if (client && client.connected && watching && document.visibilityState === "visible" &&
+      (activeTab === "watch" || activeTab === "train"))
+    client.publish(T.watch, "1");
+}
+function startHeartbeat(){ clearInterval(hb); beat(); hb = setInterval(beat, 10000); }
+document.addEventListener("visibilitychange", beat);
+
+$("liveBtn").onclick = () => {
+  watching = !watching;
+  $("liveBtn").textContent = watching ? "暫停更新" : "繼續更新";
+  const live = document.querySelector("#screen .live");
+  if (live) live.classList.toggle("off", !watching);
+  if (watching) beat();
+  else $("photoMeta").textContent = "已暫停（相機約 20 秒後停止傳照片，答對也不會拍照）";
+};
+
+/* ---------- 收到訊息 ---------- */
+function onMessage(topic, payload, packet){
+  const retained = !!(packet && packet.retain);
+  if (topic === T.photo){ showPhoto(payload, retained); return; }
+  const txt = payload.toString();
+  if (topic === T.camStatus){
+    chip("bCam", "相機" + (txt === "online" ? "在線" : "離線"), txt === "online" ? "ok" : "bad");
+  } else if (topic === T.online){
+    feederOnline = (txt === "online");
+    chip("bFeed", "餵食器" + (feederOnline ? "在線" : "離線"), feederOnline ? "ok" : "bad");
+    if (feederOnline) say("");
+    updateFeedBtn();
+  } else {
+    let data; try { data = JSON.parse(txt); } catch(e){ return; }
+    if (topic === T.status) renderStats(data);
+    else if (topic === T.log) renderLog(data);
+    else if (topic === T.schedule) renderSchedule(data);
+    else if (topic === T.trial) renderTrial(data, retained);
+  }
+}
+
+function showPhoto(payload, isStored){
+  const blob = new Blob([payload], {type:"image/jpeg"});
+  const url = URL.createObjectURL(blob);
+  const img = new Image();
+  img.alt = "貓咪即時畫面";
+  img.src = url;
+  const live = document.createElement("span");
+  live.className = "live" + (watching ? "" : " off");
+  live.innerHTML = "<i></i>LIVE";
+  $("screen").replaceChildren(img, live);
+  if (photoUrl) URL.revokeObjectURL(photoUrl);
+  photoUrl = url;
+  $("photoMeta").textContent = isStored ? "這是相機上次傳的照片，等待新照片…" : "更新於 " + fmtHM(Date.now());
+  if (!isStored){
+    lastPhoto = {blob, at:Date.now()};
+    if (snapWanted && Date.now() < snapWanted.until){      // 答對後的第一張新照片
+      clearTimeout(snapWanted.timer);
+      savePhoto(blob, snapWanted.color, Date.now());
+      snapWanted = null;
+    }
+  }
+}
+
+/* ---------- 投餵 ---------- */
+$("feedBtn").onclick = () => {
+  if (!client || !client.connected) return;
+  pendingFeed = true; updateFeedBtn();
+  say("指令已送出，等待餵食器回報…");
+  send({cmd:"feed"});
+  setTimeout(() => {
+    if (pendingFeed){
+      pendingFeed = false;
+      say("餵食器沒有回應，請確認它已開機並連上網路。", "err");
+      updateFeedBtn();
+    }
+  }, 30000);
+};
+
+/* ---------- 數據 ---------- */
+function todayKey(d = new Date()){
+  return d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate();
+}
+function renderStats(s){
+  lastStatus = s;
+  if (typeof s.max === "number") maxPerDay = s.max;
+  $("stToday").innerHTML = ""; $("stToday").append(String(s.today ?? "—"));
+  const sm = document.createElement("small"); sm.textContent = "／" + maxPerDay; $("stToday").append(sm);
+  $("stLast").textContent = s.last ? fmtHM(s.last * 1000) : "—";
+  $("stBtn").textContent = s.button ?? "—";
+  $("stSrc").textContent = "網頁 " + (s.web||0) + " 次 · 定時 " + (s.schedule||0) + " 次 · 訓練獎勵 " + (s.button||0) + " 次";
+  $("wToday").textContent = s.today ?? "—";
+  $("wMax").textContent = "／ 每日上限 " + maxPerDay;
+  $("wBar").style.width = Math.min(100, (s.today || 0) * 100 / maxPerDay) + "%";
+
+  // 把每天的出題數存起來，給 7 天圖用
+  const days = store.json(keys.days, {});
+  if (Array.isArray(s.days)) for (const d of s.days) days[d.d] = {n:d.n, c:d.c};
+  if (typeof s.trials === "number") days[todayKey()] = {n:s.trials, c:s.correct};
+  const ks = Object.keys(days).sort();
+  while (ks.length > 60) delete days[ks.shift()];
+  store.set(keys.days, JSON.stringify(days));
+  if (Array.isArray(s.recent)) store.set(keys.recent, JSON.stringify(s.recent));
+
+  if (typeof s.interval === "number"){
+    fw = Math.max(6, s.fw || 6);
+    cfg = {interval:s.interval, target:s.target, done:s.done || 0};
+  }
+  renderTrainStatus(s);
+  renderData();
+}
+
+function renderLog(log){
+  const ul = $("logList");
+  ul.replaceChildren();
+  if (!log.length) ul.append(emptyState("dog", "還沒有出料紀錄。"));
+  for (const x of log){
+    const li = document.createElement("li");
+    const b = document.createElement("b"); b.textContent = fmtTime(x.t);
+    const s = document.createElement("span"); s.className = "src";
+    s.textContent = (SRC[x.src] || x.src) + (x.ok ? "" : "（失敗）");
+    if (!x.ok) li.classList.add("bad");
+    li.append(b, s); ul.append(li);
+  }
+  if (pendingFeed && log.length){
+    pendingFeed = false;
+    log[0].ok ? say("已投餵 " + fmtTime(log[0].t), "ok") : say("投餵失敗，請檢查飼料與馬達。", "err");
+    updateFeedBtn();
+  }
+}
+$("logOpen").onclick = () => { $("logSheet").hidden = false; $("logClose").focus(); };
+$("logClose").onclick = () => { $("logSheet").hidden = true; };
+$("logSheet").onclick = e => { if (e.target === $("logSheet")) $("logSheet").hidden = true; };
+
+function emptyState(pet, text){
+  const d = document.createElement("div"); d.className = "empty";
+  const c = document.createElement("span"); c.dataset.cat = "sleepy"; d.append(c);
+  const p = document.createElement("span"); p.textContent = text; d.append(p);
+  new PixelCat(c);
+  return d;
+}
+
+function renderData(){
+  const s = lastStatus || {};
+  const n = s.trials, c = s.correct;
+  $("dN").textContent = typeof n === "number" ? n : "—";
+  $("dC").textContent = typeof c === "number" ? c : "—";
+  $("dR").textContent = pct(c, n) === null ? "—" : pct(c, n) + "%";
+  renderRecent(); renderChart(); renderLevel();
+}
+
+function renderRecent(){
+  const rec = store.json(keys.recent, []).slice(0, 10);
+  const box = $("recentDots"); box.replaceChildren();
+  for (let i = 0; i < 10; i++){
+    const d = document.createElement("span");
+    const r = rec[i];
+    if (!r){ d.className = "tdot empty"; box.append(d); continue; }
+    const color = CODE[r.a] || r.a;
+    d.className = "tdot " + color + (r.ok ? " good" : " bad");
+    d.textContent = r.ok ? "✓" : "✗";
+    d.title = (r.t ? fmtTime(r.t) + " " : "") + "題目" + COLOR[color] + "，" +
+      (r.ok ? "答對" : (CODE[r.p] === "none" || r.p === "none" ? "沒按" : "按成" + COLOR[CODE[r.p] || r.p]));
+    box.append(d);
+  }
+}
+
+function last7(){
+  const days = store.json(keys.days, {}), out = [];
+  for (let i = 6; i >= 0; i--){
+    const d = new Date(); d.setDate(d.getDate() - i);
+    const k = todayKey(d), v = days[k] || {n:0, c:0};
+    out.push({k, label:(d.getMonth() + 1) + "/" + d.getDate(), n:v.n, c:v.c, r:pct(v.c, v.n)});
+  }
+  return out;
+}
+
+function renderChart(){
+  const data = last7(), svg = $("chart");
+  const W = 320, H = 150, L = 30, R = 10, Tp = 12, B = 24;
+  const x = i => L + i * (W - L - R) / 6, y = v => Tp + (100 - v) * (H - Tp - B) / 100;
+  let h = "";
+  for (const v of [0, 50, 100]) h += `<line class="grid" x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}"/><text x="${L-6}" y="${y(v)+3}" text-anchor="end">${v}%</text>`;
+  h += `<line class="goal" x1="${L}" x2="${W-R}" y1="${y(80)}" y2="${y(80)}"/>`;
+  data.forEach((d, i) => h += `<text x="${x(i)}" y="${H-6}" text-anchor="middle">${d.label}</text>`);
+  // 有出題的日子連成線（沒出題的日子斷開）
+  let seg = [], segs = [];
+  data.forEach((d, i) => { if (d.r === null){ if (seg.length) segs.push(seg); seg = []; } else seg.push([x(i), y(d.r)]); });
+  if (seg.length) segs.push(seg);
+  for (const sg of segs){
+    if (sg.length > 1){
+      const p = sg.map(q => q.join(",")).join(" ");
+      h += `<polygon class="area" points="${sg[0][0]},${y(0)} ${p} ${sg[sg.length-1][0]},${y(0)}"/>`;
+      h += `<polyline class="line" points="${p}"/>`;
+    }
+  }
+  data.forEach((d, i) => { if (d.r !== null)
+    h += `<circle class="pt${d.r >= 80 ? " hit" : ""}" cx="${x(i)}" cy="${y(d.r)}" r="5"><title>${d.label}：${d.r}%（${d.c}/${d.n} 題）</title></circle>`; });
+  svg.innerHTML = h;
+  const any = data.some(d => d.n);
+  $("chartNote").textContent = any ? "粉紅虛線是 80% 目標線，粉紅點是達標的日子。"
+    : "還沒有訓練紀錄。開始出題後，每天的正確率會畫在這裡。";
+}
+
+// 升級提示：階段 1 連續 3 天（每天至少 5 題）正確率 80% 以上
+const GOAL_DAYS = 3, GOAL_RATE = 80, GOAL_MIN = 5;
+function streakDays(){
+  const days = store.json(keys.days, {});
+  let streak = 0;
+  for (let i = 0; i < 30; i++){
+    const d = new Date(); d.setDate(d.getDate() - i);
+    const v = days[todayKey(d)] || {n:0, c:0};
+    if (v.n >= GOAL_MIN && pct(v.c, v.n) >= GOAL_RATE) streak++;
+    else if (i === 0) continue;          // 今天還沒練完，不算中斷
+    else break;
+  }
+  return streak;
+}
+let levelWas = null;
+function renderLevel(){
+  const box = $("levelUp"), b = $("levelB"), p = $("levelP"), bar = $("levelSteps");
+  const st = streakDays();
+  let state;
+  bar.replaceChildren();
+  if (trainStage === 0){
+    state = "s0"; box.className = "levelup wait";
+    b.textContent = "階段 0：先學會「按下去有東西吃」";
+    p.textContent = "貓會主動去按按鈕之後，就可以切到階段 1 聽音辨色。";
+  } else if (st >= GOAL_DAYS){
+    state = "up"; box.className = "levelup";
+    b.textContent = "可以加難度了！";
+    p.textContent = "已連續 " + st + " 天正確率超過 " + GOAL_RATE + "%。可以試著把出題間隔拉長、一輪多出幾題，或加入新的聲音。";
+  } else {
+    state = "wait"; box.className = "levelup wait";
+    b.textContent = "升級進度 " + st + "／" + GOAL_DAYS + " 天";
+    p.textContent = "連續 " + GOAL_DAYS + " 天、每天至少 " + GOAL_MIN + " 題且正確率 " + GOAL_RATE + "% 以上，就會提示你加難度。";
+    for (let i = 0; i < GOAL_DAYS; i++){ const s = document.createElement("i"); if (i < st) s.className = "on"; bar.append(s); }
+  }
+  if (state === "up" && levelWas !== "up" && catOf("levelCat")) catOf("levelCat").happy();
+  levelWas = state;
+}
+
+/* ---------- 訓練模式 ---------- */
+const REASON = {
+  stage0:"階段 0 不出題，貓按任一顆按鈕就會出飼料。",
+  turning:"輪盤正在轉，等出料完成再出題。",
+  interval:"距離上次出料太近，等幾秒再出題。",
+  limit:"今天的出料次數已達上限，自動出題已停止。",
+  time:"餵食器還在校時，請稍等。"
+};
+function cue(color, text){
+  const box = $("trCue"); box.replaceChildren();
+  if (color){ const d = document.createElement("span"); d.className = "cdot " + color; box.append(d); }
+  const t = document.createElement("span"); t.textContent = text; box.append(t);
+}
+function updateTrainBtns(){
+  const r = ready();
+  $("trialBtn").disabled = !r || trialBusy || trainStage !== 1;
+  $("autoBtn").disabled  = !r || trainStage !== 1;
+  $("stage0Btn").disabled = !r || trialBusy;
+  $("stage1Btn").disabled = !r || trialBusy;
+  const cfgOk = r && fw >= 6;
+  document.querySelectorAll("#intSeg button, #tgtSeg button").forEach(b => b.disabled = !cfgOk);
+  $("fwNote").hidden = !(client && client.connected && feederOnline && fw < 6);
+}
+function renderSession(){
+  const total = fw >= 6 ? cfg.target : 0, done = fw >= 6 ? cfg.done : 0;
+  const frac = total ? Math.min(1, done / total) : 0;
+  $("ringFg").style.strokeDashoffset = 226.2 * (1 - frac);
+  $("ringTxt").innerHTML = "";
+  $("ringTxt").append(total ? done + "/" + total : "—");
+  const sm = document.createElement("small"); sm.textContent = "本輪"; $("ringTxt").append(sm);
+  let t;
+  if (trainStage === 0) t = "階段 0：按任一顆按鈕都有獎勵";
+  else if (fw < 6) t = trainingOn ? "自動出題中（每分鐘一題）" : "自動出題關閉，可以手動出題";
+  else if (trainingOn) t = "自動出題中 · 每 " + cfg.interval + " 分鐘一題 · 第 " + Math.min(done + 1, total) + " 題";
+  else if (total && done >= total) t = "這一輪 " + total + " 題完成了！";
+  else t = "自動出題關閉 · 設定為每 " + cfg.interval + " 分鐘、一輪 " + total + " 題";
+  $("sessTxt").textContent = t;
+  $("wTrain").textContent = (trainStage === null ? "—" : "階段 " + trainStage + " · ") + t;
+  document.querySelectorAll("#intSeg button").forEach(b => b.setAttribute("aria-pressed", fw >= 6 && +b.dataset.v === cfg.interval));
+  document.querySelectorAll("#tgtSeg button").forEach(b => b.setAttribute("aria-pressed", fw >= 6 && +b.dataset.v === cfg.target));
+}
+function renderTrainStatus(s){
+  if (typeof s.trials === "number"){
+    $("trN").textContent = s.trials; $("trC").textContent = s.correct;
+    $("trR").textContent = s.trials ? pct(s.correct, s.trials) + "%" : "—";
+  }
+  if (typeof s.stage === "number") trainStage = s.stage;
+  trainingOn = !!s.training;
+  $("autoBtn").setAttribute("aria-checked", trainingOn);
+  $("stage0Btn").setAttribute("aria-pressed", trainStage === 0);
+  $("stage1Btn").setAttribute("aria-pressed", trainStage === 1);
+  if (!trialBusy) cue(null, trainStage === 0 ? "貓按任一顆按鈕就有獎勵" : "待機中，可以出題");
+  renderSession(); updateTrainBtns();
+}
+function renderTrial(d, retained){
+  if (typeof d.stage === "number") trainStage = d.stage;
+  trialBusy = (d.state === "cue" || d.state === "wait" || d.state === "result");
+  const box = $("cueBox");
+  if (d.state === "cue"){ cue(d.asked, "播放提示音：" + COLOR[d.asked]); if (!retained && catOf("cueCat")) catOf("cueCat").wake(); }
+  else if (d.state === "wait")  cue(d.asked, "等貓按" + COLOR[d.asked] + "按鈕…");
+  else if (d.state === "result"){
+    if (d.ok) cue(d.pressed, "答對了！出飼料獎勵");
+    else if (d.pressed === "none") cue(d.asked, "超時沒按（題目是" + COLOR[d.asked] + "）");
+    else cue(d.pressed, "按錯了，按的是" + COLOR[d.pressed] + "（題目是" + COLOR[d.asked] + "）");
+    if (!retained){
+      box.classList.remove("flash-ok", "flash-bad"); void box.offsetWidth;
+      box.classList.add(d.ok ? "flash-ok" : "flash-bad");
+      if (fw < 6) addLocalRecent(d);            // 舊版程式沒有送最近 10 題，網頁自己記
+      if (d.ok) wantSnapshot(d.asked);
+      if (d.ok && catOf("cueCat")) catOf("cueCat").happy();
+    }
+  }
+  else if (d.state === "busy")  cue(null, REASON[d.reason] || "現在不能出題。");
+  else cue(null, trainStage === 0 ? "貓按任一顆按鈕就有獎勵" : "待機中，可以出題");
+  $("stage0Btn").setAttribute("aria-pressed", trainStage === 0);
+  $("stage1Btn").setAttribute("aria-pressed", trainStage === 1);
+  renderSession(); updateTrainBtns();
+}
+function addLocalRecent(d){
+  const rec = store.json(keys.recent, []);
+  rec.unshift({t:Math.floor(Date.now() / 1000), a:d.asked, p:d.pressed, ok:d.ok ? 1 : 0});
+  store.set(keys.recent, JSON.stringify(rec.slice(0, 10)));
+  renderRecent();
+}
+$("trialBtn").onclick = () => send({cmd:"startTrial"});
+$("autoBtn").onclick  = () => send({cmd:"training", on:!trainingOn});
+$("stage0Btn").onclick = () => send({cmd:"stage", value:0});
+$("stage1Btn").onclick = () => send({cmd:"stage", value:1});
+$("intSeg").onclick = e => { const b = e.target.closest("button"); if (b && !b.disabled) send({cmd:"autoConfig", interval:+b.dataset.v, target:cfg.target}); };
+$("tgtSeg").onclick = e => { const b = e.target.closest("button"); if (b && !b.disabled) send({cmd:"autoConfig", interval:cfg.interval, target:+b.dataset.v}); };
+
+/* ---------- 答對瞬間照片 ---------- */
+function wantSnapshot(color){
+  if (snapWanted) clearTimeout(snapWanted.timer);
+  const until = Date.now() + 8000;
+  const timer = setTimeout(() => {          // 8 秒內沒有新照片：用最近一張（20 秒內的才算）
+    if (snapWanted && lastPhoto && Date.now() - lastPhoto.at < 20000) savePhoto(lastPhoto.blob, color, lastPhoto.at);
+    snapWanted = null;
+  }, 8000);
+  snapWanted = {until, color, timer};
+}
+function savePhoto(blob, color, at){
+  const img = new Image(), url = URL.createObjectURL(blob);
+  img.onload = () => {
+    const scale = Math.min(1, 480 / img.width);
+    const c = document.createElement("canvas");
+    c.width = Math.round(img.width * scale); c.height = Math.round(img.height * scale);
+    c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+    URL.revokeObjectURL(url);
+    const list = store.json(keys.photos, []);
+    list.unshift({t:at, c:color, src:c.toDataURL("image/jpeg", 0.72)});
+    let keep = list.slice(0, 12);
+    while (keep.length && !store.set(keys.photos, JSON.stringify(keep))) keep.pop();   // 空間不夠就丟最舊的
+    renderGallery();
+  };
+  img.onerror = () => URL.revokeObjectURL(url);
+  img.src = url;
+}
+function renderGallery(){
+  const list = store.json(keys.photos, []), g = $("gallery");
+  g.replaceChildren();
+  $("albumCount").textContent = list.length ? list.length + " 張" : "";
+  $("albumClear").hidden = !list.length;
+  if (!list.length){ g.style.display = "block"; g.append(emptyState("cat", "還沒有照片。貓咪答對時會自動拍一張！")); return; }
+  g.style.display = "";
+  for (const p of list){
+    const b = document.createElement("button"); b.className = "photo";
+    const im = document.createElement("img"); im.src = p.src; im.alt = "答對時的照片";
+    const cap = document.createElement("span");
+    const dot = document.createElement("i"); dot.style.background = p.c === "blue" ? "var(--dot-b)" : "var(--dot-y)";
+    cap.append(dot, document.createTextNode(fmtTime(Math.floor(p.t / 1000))));
+    b.append(im, cap);
+    b.onclick = () => { $("lbImg").src = p.src; $("lbTxt").textContent = fmtTime(Math.floor(p.t / 1000)) + " · 答對" + (COLOR[p.c] || ""); $("lightbox").hidden = false; };
+    g.append(b);
+  }
+}
+$("lightbox").onclick = () => { $("lightbox").hidden = true; };
+let clearArmed = null;                     // 按兩次才清空，避免手滑
+$("albumClear").onclick = () => {
+  if (!clearArmed){
+    $("albumClear").textContent = "再按一次清空";
+    clearArmed = setTimeout(() => { clearArmed = null; $("albumClear").textContent = "清空"; }, 3000);
+    return;
+  }
+  clearTimeout(clearArmed); clearArmed = null; $("albumClear").textContent = "清空";
+  store.del(keys.photos); renderGallery();
+};
+
+/* ---------- 定時 ---------- */
+function renderSchedule(items){
+  const ul = $("list");
+  items.sort((a, b) => a.time.localeCompare(b.time));
+  ul.replaceChildren();
+  if (!items.length) ul.append(emptyState("dog", "還沒有定時投餵，選時間後按「新增時間」。"));
+  for (const s of items){
+    const li = document.createElement("li");
+    li.innerHTML = '<span class="clock"><svg><use href="#i-clock"/></svg></span><b></b><button class="del">刪除</button>';
+    li.querySelector("b").textContent = s.time;
+    li.querySelector(".del").onclick = () => send({cmd:"delSchedule", id:s.id});
+    ul.append(li);
+  }
+}
+$("addBtn").onclick = () => {
+  const t = $("timeInput").value;
+  if (t) send({cmd:"addSchedule", time:t});
+};
+
+/* ---------- 登入 / 登出 ---------- */
+$("loginBtn").onclick = () => {
+  const u = $("uName").value.trim(), p = $("uPass").value;
+  if (!u || !p){ $("loginErr").textContent = "請輸入帳號和密碼。"; return; }
+  connect(u, p);
+};
+$("uPass").addEventListener("keydown", e => { if (e.key === "Enter") $("loginBtn").click(); });
+$("logoutBtn").onclick = () => {
+  if (demo){ location.hash = ""; location.reload(); return; }
+  if (client) client.end(true);
+  clearInterval(hb);
+  store.del("mqttUser"); store.del("mqttPass");
+  $("login").hidden = false; $("logoutBtn").hidden = true;
+  $("uPass").value = ""; chip("bNet", "未連線", "");
+};
+$("demoBtn").onclick = () => { location.hash = "demo"; startDemo(); };
+document.addEventListener("keydown", e => {
+  if (e.key === "Escape"){ $("logSheet").hidden = true; $("lightbox").hidden = true; }
+});
+
+/* ============================================================
+   示範模式：不連 MQTT，用假資料跑一遍所有畫面（網址加 #demo）
+   ============================================================ */
+function startDemo(){
+  demo = true; keys = K(true);
+  $("login").hidden = true; $("logoutBtn").hidden = false; $("demoTag").hidden = false;
+  const now = () => Math.floor(Date.now() / 1000);
+  const enc = o => typeof o === "string" ? o : JSON.stringify(o);
+  const emit = (topic, o, retain) => setTimeout(() => onMessage(topic, enc(o), {retain:!!retain}), 0);
+  const S = {stage:1, training:false, interval:3, target:10, done:0, trials:0, correct:0,
+             web:2, schedule:2, button:0, last:now() - 3600, log:[], sched:[{id:1, time:"08:00"}, {id:2, time:"18:30"}], recent:[]};
+  const hist = [[12,7],[14,9],[10,7],[15,12],[12,10],[16,14]];   // 前 6 天：題數、答對（越練越好）
+  const dayList = () => {
+    const out = [];
+    for (let i = 6; i >= 0; i--){ const d = new Date(); d.setDate(d.getDate() - i);
+      const h = i ? hist[6 - i] : [S.trials, S.correct]; out.push({d:todayKey(d), n:h[0], c:h[1]}); }
+    return out;
+  };
+  for (let i = 0; i < 4; i++) S.log.push({t:now() - 3600 * (i + 1), src:i % 2 ? "schedule" : "web", ok:1});
+  const status = () => ({today:S.web + S.schedule + S.button, web:S.web, schedule:S.schedule, button:S.button, last:S.last,
+    trials:S.trials, correct:S.correct, training:S.training, stage:S.stage, max:30, interval:S.interval, target:S.target,
+    done:S.done, fw:6, days:dayList(), recent:S.recent});
+  const pushStatus = () => emit(T.status, status(), true);
+  const feed = src => setTimeout(() => {
+    S[src]++; S.last = now(); S.log.unshift({t:S.last, src, ok:1}); S.log = S.log.slice(0, 10);
+    emit(T.log, S.log, true); pushStatus();
+  }, 1500);
+
+  let busy = false, autoTimer = null;
+  function trial(auto){
+    if (busy || S.stage !== 1) return;
+    busy = true;
+    const asked = Math.random() < .5 ? "yellow" : "blue";
+    emit(T.trial, {state:"cue", asked, stage:1});
+    setTimeout(() => emit(T.trial, {state:"wait", asked, stage:1}), 1200);
+    setTimeout(() => {
+      const r = Math.random(), ok = r < .82;
+      const pressed = ok ? asked : (r < .92 ? (asked === "yellow" ? "blue" : "yellow") : "none");
+      S.trials++; if (ok){ S.correct++; feed("button"); }
+      S.recent.unshift({t:now(), a:asked[0], p:pressed[0], ok:ok ? 1 : 0}); S.recent = S.recent.slice(0, 10);
+      if (auto && S.training){ S.done++; if (S.done >= S.target) S.training = false; }
+      emit(T.trial, {state:"result", asked, pressed, ok, stage:1}); pushStatus();
+      setTimeout(() => { busy = false; emit(T.trial, {state:"idle", stage:1}); }, 2200);
+    }, 3800);
+  }
+  function autoLoop(){ clearTimeout(autoTimer); if (S.training){ trial(true); autoTimer = setTimeout(autoLoop, 9000); } }
+
+  // 假相機：畫一隻在動的貓
+  let frame = 0;
+  function fakePhoto(){
+    const c = document.createElement("canvas"); c.width = 480; c.height = 360;
+    const g = c.getContext("2d");
+    const grd = g.createLinearGradient(0, 0, 0, 360); grd.addColorStop(0, "#dbeefe"); grd.addColorStop(1, "#fff4d1");
+    g.fillStyle = grd; g.fillRect(0, 0, 480, 360);
+    g.fillStyle = "#ffe0ea"; g.fillRect(0, 280, 480, 80);
+    g.fillStyle = "#f7c948"; g.beginPath(); g.arc(150, 250, 26, 0, 7); g.fill();
+    g.fillStyle = "#5aa9ee"; g.beginPath(); g.arc(330, 250, 26, 0, 7); g.fill();
+    const pose = ["sit", "sitB", "sit", "blink", "crouch", "lie", "sleep", "sleep2"][frame % 8]; frame++;
+    const sp = document.createElement("canvas"); sp.width = CAT_W; sp.height = CAT_H;
+    sp.getContext("2d").putImageData(catImg[pose], 0, 0);
+    g.imageSmoothingEnabled = false; g.drawImage(sp, 152, 96, CAT_W * 5.5, CAT_H * 5.5);
+    g.fillStyle = "#3b4656";
+    g.font = "16px sans-serif"; g.fillText("示範畫面 " + fmtHM(Date.now()), 14, 26);
+    c.toBlob(b => b && onMessage(T.photo, b, {retain:false}), "image/jpeg", .8);
+  }
+
+  client = {connected:true, end(){}, publish(topic, msg){
+    if (topic === T.watch) return;
+    const m = JSON.parse(msg);
+    if (m.cmd === "feed") feed("web");
+    else if (m.cmd === "startTrial") trial(false);
+    else if (m.cmd === "training"){ S.training = !!m.on && S.stage === 1; if (S.training){ S.done = 0; autoTimer = setTimeout(autoLoop, 2500); } pushStatus(); }
+    else if (m.cmd === "autoConfig"){ S.interval = m.interval; S.target = m.target; if (S.training && S.done >= S.target) S.training = false; pushStatus(); }
+    else if (m.cmd === "stage"){ S.stage = m.value; if (!S.stage) S.training = false; pushStatus(); emit(T.trial, {state:"idle", stage:S.stage}); }
+    else if (m.cmd === "addSchedule"){ if (!S.sched.some(x => x.time === m.time)) S.sched.push({id:Date.now(), time:m.time}); emit(T.schedule, S.sched, true); }
+    else if (m.cmd === "delSchedule"){ S.sched = S.sched.filter(x => x.id !== m.id); emit(T.schedule, S.sched, true); }
+  }};
+  chip("bNet", "已連線（示範）", "ok");
+  emit(T.camStatus, "online", true); emit(T.online, "online", true);
+  emit(T.log, S.log, true); emit(T.schedule, S.sched, true); emit(T.trial, {state:"idle", stage:1}, true);
+  pushStatus();
+  renderGallery(); renderData();
+  fakePhoto(); setInterval(() => { if (watching && (activeTab === "watch" || activeTab === "train")) fakePhoto(); }, 5000);
+}
+
+/* ---------- 啟動 ---------- */
+(function init(){
+  makeCats();
+  renderGallery(); renderData(); renderSession();
+  const lt = store.get("lastTab"); if (TABS.includes(lt)) showTab(lt);
+  if (location.hash === "#demo"){ startDemo(); return; }
+  const u = store.get("mqttUser"), p = store.get("mqttPass");
+  $("uName").value = u;
+  if (u && p) connect(u, p);
+})();
+</script>
+</body>
+</html>
