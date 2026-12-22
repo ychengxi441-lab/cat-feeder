@@ -799,7 +799,7 @@ function renderStats(s){
 
   if (typeof s.interval === "number"){
     fw = Math.max(6, s.fw || 6);
-    cfg = {interval:s.interval, target:s.target, done:s.done || 0};
+        cfg = {interval:Number(s.interval), target:Number(s.target), done:Number(s.done) || 0};
   }
   renderTrainStatus(s);
   renderData();
